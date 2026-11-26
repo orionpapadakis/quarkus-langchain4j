@@ -6,7 +6,7 @@ include::./includes/customization.adoc[]
 
 https://github.com/beehive-lab/jitllm[JitLLM] (formerly GPULlama3.java) provides a *Java-native implementation* of LLMs that runs entirely in Java and executes automatically on GPUs via https://github.com/beehive-lab/TornadoVM[TornadoVM].
 
-This extension allows Quarkus applications to use locally hosted LLMs (*Llama3*, *Mistral*, *Qwen2.5*, *Deepseek-R1-Distill-Qwen*, *Qwen3*, *Qwen3.8*, *Gemma 4*, *Phi3*, *IBM Granite 3.2+*, *IBM Granite 4.0*) for chat-based inference, leveraging GPU acceleration without requiring native CUDA code.
+This extension allows Quarkus applications to use locally hosted LLMs (*Llama3*, *Mistral*, *Devstral*, *Qwen2.5*, *Deepseek-R1-Distill-Qwen*, *Qwen3*, *Qwen3.8*, *Gemma 4*, *Phi3*, *IBM Granite 3.2+*, *IBM Granite 4.0*, *LFM2*, *LFM2.5*, *Kimi Linear*, *gpt-oss*) for chat-based inference, leveraging GPU acceleration without requiring native CUDA code.
 
 https://github.com/beehive-lab/gpullama3-quarkus-langchain4j-demo[Here] you can see a collection of demo Quarkus applications with jitllm.
 
@@ -14,14 +14,14 @@ https://github.com/beehive-lab/gpullama3-quarkus-langchain4j-demo[Here] you can 
 == Prerequisites
 
 === Java Version and TornadoVM SDK
-The extension uses https://github.com/beehive-lab/jitllm[JitLLM] 3.0.0, which is published in two lines, each paired with a TornadoVM 8.1.0 SDK for the same JDK line:
+The extension uses https://github.com/beehive-lab/jitllm[JitLLM] 3.1.0, which is published in two lines, each paired with a TornadoVM 8.2.0 SDK for the same JDK line:
 
 [cols="1,1,1", options="header"]
 |===
 | JDK | JitLLM | TornadoVM SDK
 
-| 21 | `io.github.beehive-lab:jitllm:3.0.0-jdk21` | `8.1.0-jdk21-<backend>`
-| 22 and newer (tested with 25) | `io.github.beehive-lab:jitllm:3.0.0-jdk22plus` | `8.1.0-jdk22plus-<backend>`
+| 21 | `io.github.beehive-lab:jitllm:3.1.0-jdk21` | `8.2.0-jdk21-<backend>`
+| 22 and newer (tested with 25) | `io.github.beehive-lab:jitllm:3.1.0-jdk22plus` | `8.2.0-jdk22plus-<backend>`
 |===
 
 The build picks the JitLLM line that matches the JDK running Maven.
@@ -39,8 +39,8 @@ sdk install java 21.0.2-open
 sdk use java 21.0.2-open
 
 # TornadoVM SDK
-sdk install tornadovm 8.1.0-jdk21-<backend>
-sdk use tornadovm 8.1.0-jdk21-<backend>
+sdk install tornadovm 8.2.0-jdk21-<backend>
+sdk use tornadovm 8.2.0-jdk21-<backend>
 ----
 * JDK 22 and newer (tested with JDK 25):
 [source,shell]
@@ -50,8 +50,8 @@ sdk install java 25.0.2-open
 sdk use java 25.0.2-open
 
 # TornadoVM SDK
-sdk install tornadovm 8.1.0-jdk22plus-<backend>
-sdk use tornadovm 8.1.0-jdk22plus-<backend>
+sdk install tornadovm 8.2.0-jdk22plus-<backend>
+sdk use tornadovm 8.2.0-jdk22plus-<backend>
 ----
 
 To verify installation:
@@ -234,8 +234,8 @@ The following models have been tested with JitLLM and can be found in https://hu
 
 [IMPORTANT]
 ====
-Quantization format names are model-dependent. Some models require `F16`, others `fp16` (lowercase), as defined in their GGUF files.
-Use **exactly** the spelling listed below, or the model may fail to load.
+The quantization is part of the file name the extension downloads (`<name>-<quantization>.gguf`, where `<name>` is the model identifier's name without its `-GGUF` suffix), so its spelling depends on the publisher: some use `F16`, others `f16`, `fp16` or `BF16`.
+Use **exactly** the spelling listed below, or the download fails.
 ====
 
 [cols="2a,1,3a", options="header"]
@@ -244,28 +244,34 @@ Use **exactly** the spelling listed below, or the model may fail to load.
 
 | **Llama 3.2 1B** | `F16`, `Q8_0` | `unsloth/Llama-3.2-1B-Instruct-GGUF`
 | **Llama 3.2 3B** | `F16`, `Q8_0` | `unsloth/Llama-3.2-3B-Instruct-GGUF`
-| **Llama 3.1 8B** | `fp16`, `Q8_0` | `brittlewis12/Meta-Llama-3.1-8B-Instruct-GGUF`
-| **Mistral 7B** | `fp16`, `Q8_0` | `MaziyarPanahi/Mistral-7B-Instruct-v0.3-GGUF`
-| **Qwen2.5 0.5B** | `F16`, `Q8_0` | `bartowski/Qwen2.5-0.5B-Instruct-GGUF`
-| **Qwen2.5 1.5B** | `fp16`, `Q8_0` | `Qwen/Qwen2.5-1.5B-Instruct-GGUF`
+| **Qwen2.5 0.5B** | `f16`, `Q8_0` | `bartowski/Qwen2.5-0.5B-Instruct-GGUF`
 | **DeepSeek-R1 Distill Qwen 1.5B** | `F16`, `Q8_0` | `hdnh2006/DeepSeek-R1-Distill-Qwen-1.5B-GGUF`
-| **DeepSeek-R1 Distill Qwen 7B** | `F16`, `Q8_0` | `XelotX/DeepSeek-R1-Distill-Qwen-7B-GGUF`
-| **Qwen3 0.6B** | `F16`, `Q8_0` | `ggml-org/Qwen3-0.6B-GGUF`
-| **Qwen3 1.7B** | `F16`, `Q8_0` | `ggml-org/Qwen3-1.7B-GGUF`
-| **Qwen3 4B** | `F16`, `Q8_0` | `ggml-org/Qwen3-4B-GGUF`
-| **Qwen3 8B** | `F16`, `Q8_0` | `ggml-org/Qwen3-8B-GGUF`
-| **Phi 3 Mini 4k** | `fp16`| `microsoft/Phi-3-mini-4k-instruct-gguf`
-| **Phi 3 Mini 4k**| `Q8_0` |`bartowski/Phi-3-mini-4k-instruct-GGUF`
-| **Phi 3 Mini 128k** | `Q8_0` | `QuantFactory/Phi-3-mini-4k-instruct-GGUF`
+| **Qwen3 0.6B** | `f16`, `Q8_0` | `ggml-org/Qwen3-0.6B-GGUF`
+| **Qwen3 1.7B** | `f16`, `Q8_0` | `ggml-org/Qwen3-1.7B-GGUF`
+| **Qwen3 4B** | `f16`, `Q8_0` | `ggml-org/Qwen3-4B-GGUF`
+| **Qwen3 8B** | `Q8_0` | `ggml-org/Qwen3-8B-GGUF`
+| **Qwen3.8 27B** | `Q4_0` | `unsloth/Qwen3.8-27B-GGUF`
+| **Phi 3 Mini 4k** | `fp16` | `microsoft/Phi-3-mini-4k-instruct-gguf`
+| **Phi 3 Mini 4k** | `Q8_0` | `bartowski/Phi-3-mini-4k-instruct-GGUF`
 | **Phi 3.1 Mini 128k** | `Q8_0` | `bartowski/Phi-3.1-mini-128k-instruct-GGUF`
-| **Granite 3.2 2B** | `F16`, `Q8_0` | `ibm-research/granite-3.2-2b-instruct-GGUF`
-| **Granite 3.2 8B** | `F16`, `Q8_0` | `ibm-research/granite-3.2-8b-instruct-GGUF`
-| **Granite 3.3 2B** | `F16`, `Q8_0` | `ibm-research/granite-3.3-2b-instruct-GGUF`
-| **Granite 3.3 8B** | `F16`, `Q8_0` | `ibm-research/granite-3.3-8b-instruct-GGUF`
-| **Granite 4.0 1B** | `F16`, `Q8_0` | `ibm-research/granite-4.0-1b-instruct-GGUF`
+| **Granite 3.2 2B** | `f16`, `Q8_0` | `ibm-research/granite-3.2-2b-instruct-GGUF`
+| **Granite 3.2 8B** | `f16`, `Q8_0` | `ibm-research/granite-3.2-8b-instruct-GGUF`
+| **Granite 3.3 2B** | `f16`, `Q8_0` | `ibm-granite/granite-3.3-2b-instruct-GGUF`
+| **Granite 3.3 8B** | `f16`, `Q8_0` | `ibm-granite/granite-3.3-8b-instruct-GGUF`
+| **Granite 4.0 1B** | `bf16`, `Q8_0` | `ibm-granite/granite-4.0-1b-GGUF`
+| **Gemma 4 E2B** | `BF16`, `Q8_0`, `Q4_0` | `unsloth/gemma-4-E2B-it-GGUF`
+| **Devstral Small 2 24B** | `Q4_K_M` | `unsloth/Devstral-Small-2-24B-Instruct-2512-GGUF`
+| **LFM2 8B-A1B** | `UD-Q4_K_XL` | `unsloth/LFM2-8B-A1B-GGUF`
+| **LFM2.5 24B-A2B** | `UD-Q4_K_XL` | `unsloth/LFM2.5-24B-A2B-GGUF`
+| **Kimi Linear 48B-A3B** | `Q4_0` | `bartowski/moonshotai_Kimi-Linear-48B-A3B-Instruct-GGUF`
+| **gpt-oss 20B** | `MXFP4` | `ggml-org/gpt-oss-20b-GGUF`
+| **gpt-oss 120B** | `MXFP4` | `ggml-org/gpt-oss-120b-GGUF`
 |===
 
 Each entry corresponds to a GGUF model tested to run on TornadoVM via jitllm.
+
+The collections also hold *Llama 3.1 8B* (`brittlewis12/Meta-Llama-3.1-8B-Instruct-GGUF`), *Mistral 7B v0.3* (`MaziyarPanahi/Mistral-7B-Instruct-v0.3-GGUF`) and *Qwen2.5 1.5B* (`Qwen/Qwen2.5-1.5B-Instruct-GGUF`), which run with JitLLM but whose file names do not follow the `<name>-<quantization>.gguf` pattern, so the extension cannot download them.
+To use one, download its GGUF file yourself and place it under `quarkus.langchain4j.jitllm.models-path` with the expected name, as described above: for example, `Mistral-7B-Instruct-v0.3.Q8_0.gguf` saved as `MaziyarPanahi_Mistral-7B-Instruct-v0.3-GGUF/Mistral-7B-Instruct-v0.3-Q8_0.gguf`, next to an empty `.finished` marker, is selected with `quantization=Q8_0`.
 
 == Configuration Reference
 
@@ -277,6 +283,6 @@ include::includes/quarkus-langchain4j-jitllm.adoc[leveloffset=+1,opts=optional]
 * TornadoVM currently does **not** support GraalVM Native Image builds.
 * Ensure that the TornadoVM environment (`TORNADOVM_HOME` and `tornado-argfile`) is properly set before running Quarkus.
 * Only Java 21 or newer versions are supported.
-* Tool calling is supported for the Llama 3.x, Qwen2.5, Qwen3, Qwen3.8, Gemma 4 and Granite 3.2/4.0 families. It is not supported for Phi-3, DeepSeek-R1-Distill, Qwen MoE and Mistral/Devstral: a request that carries tools for one of these models is refused up front with an `UnsupportedFeatureException`, rather than sent to a model that cannot call them.
+* Tool calling is supported for the Llama 3.x, Qwen2.5, Qwen3, Qwen3.8, Gemma 4, Granite 3.2/4.0 and LFM2/LFM2.5 families. It is not supported for Phi-3, DeepSeek-R1-Distill, Qwen MoE, Mistral/Devstral, Kimi Linear and gpt-oss: a request that carries tools for one of these models is refused up front with an `UnsupportedFeatureException`, rather than sent to a model that cannot call them.
 * Forced tool choice (`ToolChoice.REQUIRED`) and a JSON response format are not supported; requests that set either are rejected.
-* Gemma 4 and Qwen3.8 run on both the CUDA and the OpenCL backends, as do the other families.
+* Gemma 4 and Qwen3.8 run on both the CUDA and the OpenCL backends, as do the other families, except Kimi Linear, which runs on CUDA only.
